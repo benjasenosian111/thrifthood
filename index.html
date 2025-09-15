@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>Thrifthood — App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --muted: #8a8f98;
+      --text: #0b0b0d;
+      --accent-grad: linear-gradient(135deg,#2dd4bf,#7c3aed);
+      --blue: #1473ff;
+      --pill-shadow: 0 10px 30px rgba(3,10,30,0.08);
+      --card-radius: 18px;
+    }
+    [data-theme="dark"]{
+      --bg: #0b0b0d;
+      --surface: #0f1720;
+      --muted: #9aa4b2;
+      --text: #eef2ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+    .phone{max-width:420px;margin:18px auto;min-height:calc(100vh - 36px);position:relative;}
+    header.appbar{
+      height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+      position:sticky;top:0;z-index:30;backdrop-filter:blur(6px);background:rgba(255,255,255,0.6);
+      border-bottom-left-radius:16px;border-bottom-right-radius:16px;box-shadow:0 4px 18px rgba(11,12,13,0.04);margin-bottom:12px;
+    }
+    .logo{font-weight:800;font-size:20px;}
+    main.container{padding:0 12px 120px;}
+    .searchbar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:8px 12px;margin-bottom:8px;box-shadow:0 4px 12px rgba(0,0,0,0.06);}
+    .searchbar input{flex:1;border:none;outline:none;font-size:14px;background:transparent;color:var(--text);}
+    .controls{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+    .filters{display:flex;gap:8px;padding:6px 2px;overflow:auto;}
+    .chip{white-space:nowrap;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid rgba(11,12,13,0.04);font-size:13px;color:var(--muted);cursor:pointer;}
+    .chip.active{background:#fff;color:var(--text);box-shadow:0 6px 18px rgba(11,12,13,0.04);font-weight:600;}
+    .feed{column-count:2;column-gap:12px;}
+    .card{break-inside:avoid;margin-bottom:12px;background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:0 6px 18px rgba(11,12,13,0.06);cursor:pointer;position:relative;transition:transform .18s, box-shadow .18s;}
+    .card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(11,12,13,0.12);}
+    .card img{width:100%;display:block;object-fit:cover;border-radius:12px;background:#f2f2f4;height:180px;}
+    .card .body{padding:10px 12px;}
+    .card .title{font-weight:700;font-size:14px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .card .price-pill{position:absolute;left:10px;top:10px;background:var(--accent-grad);color:#fff;padding:8px 12px;border-radius:999px;font-weight:700;box-shadow:0 8px 26px rgba(124,58,237,0.18);display:flex;gap:8px;align-items:center;font-size:13px;}
+    .card .fav-btn{position:absolute;right:10px;top:10px;background:rgba(255,255,255,0.85);border-radius:999px;padding:6px;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.08);}
+    .profile-card{margin:8px 0 14px;background:var(--surface);border-radius:18px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(2,6,23,0.06);}
+    .profile-card img.avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 18px rgba(2,6,23,0.06);margin-bottom:8px;}
+    .username{font-weight:700;}
+    .counters{color:var(--muted);margin-top:8px;display:flex;gap:18px;justify-content:center;}
+    .mini-grid{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+    .mini{flex:1 1 100px;background:var(--surface);border-radius:12px;padding:8px;box-shadow:0 6px 18px rgba(2,6,23,0.04);cursor:pointer;}
+    .mini img{width:100%;height:100px;object-fit:cover;border-radius:10px;}
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;place-items:center;z-index:60;padding:18px;backdrop-filter:blur(4px);}
+    .modal-card{width:100%;max-width:420px;background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:0 30px 60px rgba(2,6,23,0.28);transform-origin:center;opacity:0;transform:scale(.9);transition:all .22s ease;}
+    .modal.show{display:grid;}
+    .modal.show .modal-card{opacity:1;transform:scale(1);}
+    .modal-media img{width:100%;height:56vh;object-fit:contain;background:#fff;}
+    .bottombar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:70;width:min(92%,420px);background:var(--surface);border-radius:999px;padding:10px 12px;display:flex;justify-content:space-between;box-shadow:var(--pill-shadow);gap:10px;}
+    .tab{flex:1;text-align:center;padding:8px;cursor:pointer;}
+    .tab.active{background:rgba(20,115,255,0.08);border-radius:999px;}
+    .fab{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--accent-grad);color:#fff;font-size:26px;font-weight:800;box-shadow:0 16px 36px rgba(124,58,237,0.24);transform:translateY(-6px);border:6px solid #fff;}
+    .panel{background:var(--surface);border-radius:14px;padding:12px;box-shadow:0 10px 30px rgba(2,6,23,0.04);margin-bottom:12px;}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px;}
+    input,textarea,select,button{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(11,12,13,0.06);background:#fff;font-size:14px;}
+    input[type="file"]{padding:6px;}
+    textarea{min-height:86px;}
+    .empty{text-align:center;color:var(--muted);padding:22px;}
+    .hidden{display:none!important;}
+    .row{display:flex;gap:8px;align-items:center;}
+    .small{width:auto;padding:8px 10px;font-size:13px;border-radius:999px}
+    .toast-wrap{position:fixed;right:14px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:8px}
+    .toast{background:var(--surface);padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,0.12);border:1px solid rgba(11,12,13,0.04)}
+    .muted-txt{color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+<div class="phone" id="app">
+  <header class="appbar">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="logo">ThriftHood</div>
+      <div class="muted-txt" id="favCount" style="font-weight:600"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button id="themeToggle" class="small">🌙</button>
+      <div style="width:8px"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME -->
+    <section id="view-home">
+      <div class="searchbar">
+        🔍 <input id="searchInput" type="text" placeholder="Buscar prenda..." autocomplete="off">
+        <select id="sortSelect" title="Ordenar" style="border:none;background:transparent;font-size:13px;margin-left:6px">
+          <option value="recent">Más recientes</option>
+          <option value="price_asc">Precio: menor</option>
+          <option value="price_desc">Precio: mayor</option>
+        </select>
+      </div>
+      <div class="controls">
+        <div class="filters" id="filtersRow">
+          <div class="chip active" data-filter="all">Todos</div>
+          <div class="chip" data-filter="tops">Tops</div>
+          <div class="chip" data-filter="bottoms">Pantalones</div>
+          <div class="chip" data-filter="shoes">Zapatillas</div>
+          <div class="chip" data-filter="outer">Camperas</div>
+          <div class="chip" data-filter="favorites">Favoritos ❤️</div>
+        </div>
+      </div>
+      <div id="productsGrid" class="feed"></div>
+      <div id="emptyHome" class="empty hidden">Todavía no hay publicaciones.</div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="view-profile" class="hidden">
+      <div class="profile-card panel">
+        <img id="profilePhoto" alt="Avatar" class="avatar" src="" />
+        <div style="margin-top:8px">
+          <label class="iconbtn" for="profilePicker" style="cursor:pointer;padding:8px;background:rgba(0,0,0,0.06);border-radius:8px;">✎ Cambiar foto</label>
+          <input id="profilePicker" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div id="displayName" class="username">Usuario</div>
+        <div class="counters"><div><strong id="cntPub">0</strong> publicaciones</div><div><strong id="cntFav">0</strong> favoritos</div></div>
+      </div>
+
+      <div class="panel">
+        <label>Nombre</label><input id="sellerName" />
+        <label>Email</label><input id="sellerEmail" />
+        <label>Teléfono (WhatsApp, opcional)</label><input id="sellerPhone" placeholder="+54..." />
+        <button id="saveProfile" style="margin-top:8px">Guardar perfil</button>
+      </div>
+
+      <div class="panel">
+        <h3>Publicar nueva prenda</h3>
+        <input id="itemPicker" type="file" accept="image/*" />
+        <img id="previewImg" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-top:8px" />
+        <label>Nombre</label><input id="itemTitle" />
+        <label>Precio</label><input id="itemPrice" type="number" />
+        <label>Categoría</label>
+        <select id="itemCategory">
+          <option value="tops">Tops</option>
+          <option value="bottoms">Pantalones</option>
+          <option value="shoes">Zapatillas</option>
+          <option value="outer">Camperas</option>
+        </select>
+        <label>Descripción</label><textarea id="itemDesc"></textarea>
+        <button id="publish" style="margin-top:8px">Publicar</button><span id="pubMsg" style="margin-left:8px;color:var(--muted)"></span>
+      </div>
+
+      <div class="panel">
+        <h3>Mis publicaciones</h3>
+        <div id="myGrid" class="mini-grid"></div>
+        <div id="emptyMine" class="empty hidden">Aún no publicaste nada.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div class="modal" id="itemModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-media"><img id="modalImg" alt=""></div>
+      <div class="body" style="padding:12px;">
+        <h3 id="modalTitle"></h3>
+        <p><b>Precio:</b> $<span id="modalPrice"></span></p>
+        <p><b>Descripción:</b> <span id="modalDesc"></span></p>
+        <p><b>Vendedor:</b> <span id="modalSeller"></span></p>
+        <p><b>Email:</b> <span id="modalEmail"></span></p>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button id="waBtn" class="small">📲 WhatsApp</button>
+          <button id="copyLink" class="small">🔗 Copiar link</button>
+          <button id="shareBtn" class="small">📤 Compartir</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button id="favModalBtn" class="small">🤍 Favorito</button>
+          <button id="closeModal" style="flex:1">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottombar">
+    <div class="tab active" data-nav="home">🏠</div>
+    <div class="fab" id="goPublish">+</div>
+    <div class="tab" data-nav="profile">👤</div>
+  </nav>
+
+  <div class="toast-wrap" id="toasts"></div>
+</div>
+
+<script>
+/* Simple localStorage helper */
+const store = {
+  get: (k, d) => {
+    try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; }
+  },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+/* initial state */
+let state = {
+  profile: store.get('profile', {name:'', email:'', phone:'', photo:''}),
+  items: store.get('items', [
+    // sample items (optional) - keep to demonstrate
+    { id: 'p1', title: 'Bicicleta de montaña', price: 12000, cat: 'tops', desc: 'Bici en buen estado', img: 'https://images.unsplash.com/photo-1518655048521-f130df041f66?w=1200&q=80', seller: {name:'Carlos',email:'carlos@ej.com',phone:'+541112345678'}, createdAt: '2025-09-01T10:00:00Z' },
+    { id: 'p2', title: 'Auriculares inalámbricos', price: 4500, cat: 'tops', desc: 'Con cancelación de ruido', img: 'https://images.unsplash.com/photo-1518449075377-8e5a3b7d0bff?w=1200&q=80', seller: {name:'Ana',email:'ana@ej.com',phone:'+541198765432'}, createdAt: '2025-08-28T12:00:00Z' }
+  ]),
+  favs: store.get('favs', []),
+  filter: 'all',
+  search: '',
+  sort: 'recent',
+  uiTheme: store.get('theme','light')
+};
+
+/* DOM refs */
+const views = { home: document.getElementById('view-home'), profile: document.getElementById('view-profile') };
+const profilePhoto = document.getElementById('profilePhoto'), profilePicker = document.getElementById('profilePicker');
+const sellerName = document.getElementById('sellerName'), sellerEmail = document.getElementById('sellerEmail'), sellerPhone = document.getElementById('sellerPhone');
+const displayName = document.getElementById('displayName'), cntPub = document.getElementById('cntPub'), cntFav = document.getElementById('cntFav'), favCount = document.getElementById('favCount');
+const itemPicker = document.getElementById('itemPicker'), previewImg = document.getElementById('previewImg');
+const itemTitle = document.getElementById('itemTitle'), itemPrice = document.getElementById('itemPrice'), itemCategory = document.getElementById('itemCategory'), itemDesc = document.getElementById('itemDesc');
+const pubMsg = document.getElementById('pubMsg'), productsGrid = document.getElementById('productsGrid'), myGrid = document.getElementById('myGrid');
+const emptyHome = document.getElementById('emptyHome'), emptyMine = document.getElementById('emptyMine');
+const itemModal = document.getElementById('itemModal'), modalImg = document.getElementById('modalImg'), modalTitle = document.getElementById('modalTitle'), modalPrice = document.getElementById('modalPrice'), modalDesc = document.getElementById('modalDesc'), modalSeller = document.getElementById('modalSeller'), modalEmail = document.getElementById('modalEmail');
+const closeModal = document.getElementById('closeModal'), waBtn = document.getElementById('waBtn'), copyLink = document.getElementById('copyLink'), shareBtn = document.getElementById('shareBtn'), favModalBtn = document.getElementById('favModalBtn');
+const searchInput = document.getElementById('searchInput'), sortSelect = document.getElementById('sortSelect');
+const toastsWrap = document.getElementById('toasts'), themeToggle = document.getElementById('themeToggle');
+
+/* utilities */
+function fileToDataURL(file){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(file); }); }
+function nowIso(){ return new Date().toISOString(); }
+function uid(){ return crypto.randomUUID(); }
+function showToast(msg, ttl=3000){ const el = document.createElement('div'); el.className='toast'; el.textContent=msg; toastsWrap.appendChild(el); setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateY(8px)'; setTimeout(()=>el.remove(),300); }, ttl); }
+
+/* theme */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.uiTheme === 'dark' ? 'dark' : 'light');
+  themeToggle.textContent = state.uiTheme === 'dark' ? '☀️' : '🌙';
+  store.set('theme', state.uiTheme);
+}
+
+/* render functions */
+function renderHome(){
+  let list = state.items.slice();
+
+  // filter favorites or category
+  if(state.filter === 'favorites'){ list = list.filter(i => state.favs.includes(i.id)); }
+  else if(state.filter !== 'all'){ list = list.filter(i => i.cat === state.filter); }
+
+  // search
+  if(state.search){ list = list.filter(i => (i.title||'').toLowerCase().includes(state.search) || (i.desc||'').toLowerCase().includes(state.search)); }
+
+  // sort
+  if(state.sort === 'price_asc'){ list.sort((a,b)=>a.price - b.price); }
+  else if(state.sort === 'price_desc'){ list.sort((a,b)=>b.price - a.price); }
+  else { list.sort((a,b)=> new Date(b.createdAt) - new Date(a.createdAt)); }
+
+  productsGrid.innerHTML = '';
+  if(!list.length){ emptyHome.classList.remove('hidden'); return; } else emptyHome.classList.add('hidden');
+
+  list.forEach(it => {
+    const card = document.createElement('div'); card.className='card';
+    card.innerHTML = `
+      <div style="position:relative">
+        <img src="${it.img || ''}" alt="${(it.title||'')}">
+        <div class="price-pill">$${it.price}</div>
+        <div class="fav-btn" title="Favorito">${ state.favs.includes(it.id) ? '❤️' : '🤍' }</div>
+      </div>
+      <div class="body">
+        <div class="title">${it.title}</div>
+        <div class="muted-txt">${it.seller?.name||'Vendedor anónimo'}</div>
+      </div>
+    `;
+    // click card opens modal
+    card.addEventListener('click', (e) => {
+      // if clicking fav btn, toggle favorite and stop propagation
+      if(e.target.closest('.fav-btn')){
+        e.stopPropagation();
+        toggleFav(it.id);
+        renderHome();
+        renderProfile();
+        return;
+      }
+      openModal(it);
+    });
+    productsGrid.appendChild(card);
+  });
+}
+
+function renderProfile(){
+  profilePhoto.src = state.profile.photo || '';
+  sellerName.value = state.profile.name || '';
+  sellerEmail.value = state.profile.email || '';
+  sellerPhone.value = state.profile.phone || '';
+  displayName.textContent = state.profile.name || 'Usuario';
+  const mine = state.items.filter(i => i.seller?.email === (state.profile.email || ''));
+  myGrid.innerHTML = '';
+  if(!mine.length) emptyMine.classList.remove('hidden'); else emptyMine.classList.add('hidden');
+  mine.forEach(it => {
+    const d = document.createElement('div'); d.className='mini';
+    d.innerHTML = `<img src="${it.img}"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;"><span style="font-size:13px">${it.title}</span><div style="display:flex;gap:6px"><button class="delBtn" style="border:none;background:none;color:red;cursor:pointer;font-size:18px;">🗑️</button><button class="miniFav" style="border:none;background:none;cursor:pointer">${ state.favs.includes(it.id) ? '❤️' : '🤍' }</button></div></div>`;
+    d.querySelector('.delBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if(confirm("¿Eliminar esta publicación?")){
+        state.items = state.items.filter(x=>x.id !== it.id);
+        store.set('items', state.items);
+        showToast('Publicación eliminada');
+        renderHome(); renderProfile();
+      }
+    });
+    d.querySelector('.miniFav').addEventListener('click', (e)=>{
+      e.stopPropagation();
+      toggleFav(it.id);
+      renderHome(); renderProfile();
+    });
+    d.addEventListener('click', ()=>openModal(it));
+    myGrid.appendChild(d);
+  });
+  cntPub.textContent = mine.length;
+  cntFav.textContent = state.favs.length;
+  favCount.textContent = `♥ ${state.favs.length}`;
+}
+
+/* favorites */
+function toggleFav(id){
+  if(state.favs.includes(id)) state.favs = state.favs.filter(x=>x!==id);
+  else state.favs.push(id);
+  store.set('favs', state.favs);
+  showToast(state.favs.includes(id) ? 'Añadido a favoritos' : 'Eliminado de favoritos');
+}
+
+/* modal logic */
+let activeItem = null;
+function openModal(it){
+  activeItem = it;
+  modalImg.src = it.img || '';
+  modalTitle.textContent = it.title;
+  modalPrice.textContent = it.price;
+  modalDesc.textContent = it.desc || '';
+  modalSeller.textContent = it.seller?.name || (state.profile.name || 'Vendedor anónimo');
+  modalEmail.textContent = it.seller?.email || '';
+  favModalBtn.textContent = state.favs.includes(it.id) ? '❤️ Favorito' : '🤍 Favorito';
+  itemModal.classList.add('show');
+  itemModal.style.display = 'grid';
+  itemModal.setAttribute('aria-hidden','false');
+}
+
+/* close modal */
+function closeModalFn(){
+  itemModal.classList.remove('show');
+  setTimeout(()=>{ itemModal.style.display = 'none'; itemModal.setAttribute('aria-hidden','true'); }, 220);
+}
+
+/* share & copy link helpers */
+function getItemLink(it){
+  // simple link scheme: add #item=<id>
+  const base = location.href.split('#')[0];
+  return base + '#item=' + encodeURIComponent(it.id);
+}
+async function tryShare(it){
+  const link = getItemLink(it);
+  if(navigator.share){
+    try { await navigator.share({title: it.title, text: it.desc, url: link}); showToast('Compartido'); }
+    catch(e){ showToast('No se pudo compartir'); }
+  } else {
+    try { await navigator.clipboard.writeText(link); showToast('Link copiado'); } catch(e){ showToast('No se pudo copiar'); }
+  }
+}
+
+/* event bindings & lifecycle */
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=>show(t.dataset.nav)));
+document.getElementById('goPublish').addEventListener('click', ()=>show('profile'));
+function show(v){
+  for(const k in views) views[k].classList.add('hidden');
+  views[v].classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.nav === v));
+  if(v === 'home') renderHome();
+  if(v === 'profile') renderProfile();
+}
+
+/* profile save */
+document.getElementById('saveProfile').addEventListener('click', ()=>{
+  state.profile = { name: sellerName.value.trim(), email: sellerEmail.value.trim(), phone: sellerPhone.value.trim(), photo: profilePhoto.src || '' };
+  store.set('profile', state.profile);
+  showToast('Perfil guardado');
+  renderProfile();
+});
+
+/* profile photo picker */
+profilePicker.addEventListener('change', async e =>{
+  const f = e.target.files?.[0]; if(!f) return;
+  profilePhoto.src = await fileToDataURL(f);
+});
+
+/* item picker preview */
+itemPicker.addEventListener('change', async e => {
+  const f = e.target.files?.[0]; if(!f) return;
+  previewImg.src = await fileToDataURL(f);
+});
+
+/* publish item */
+document.getElementById('publish').addEventListener('click', ()=>{
+  if(!itemTitle.value || !itemPrice.value){ pubMsg.textContent = "Completa nombre y precio"; return; }
+  if(!state.profile.email){ pubMsg.textContent = "Guardá tu perfil primero"; return; }
+  const it = {
+    id: uid(),
+    title: itemTitle.value.trim(),
+    price: Number(itemPrice.value),
+    cat: itemCategory.value,
+    desc: itemDesc.value.trim(),
+    img: previewImg.src || '',
+    seller: { name: state.profile.name, email: state.profile.email, phone: state.profile.phone },
+    createdAt: nowIso()
+  };
+  state.items.push(it);
+  store.set('items', state.items);
+  // reset fields
+  itemTitle.value = ''; itemPrice.value = ''; itemDesc.value = ''; previewImg.src = '';
+  pubMsg.textContent = '';
+  showToast('Publicado!');
+  renderHome(); renderProfile();
+});
+
+/* filter chips */
+document.getElementById('filtersRow').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  document.querySelectorAll('.chip').forEach(cc=>cc.classList.remove('active'));
+  chip.classList.add('active');
+  state.filter = chip.dataset.filter || 'all';
+  renderHome();
+});
+
+/* search & sort */
+searchInput.addEventListener('input', e => { state.search = e.target.value.toLowerCase(); renderHome(); });
+sortSelect.addEventListener('change', e => { state.sort = e.target.value; renderHome(); });
+
+/* modal buttons */
+closeModal.addEventListener('click', closeModalFn);
+itemModal.addEventListener('click', e => { if(e.target === itemModal) closeModalFn(); });
+
+waBtn.addEventListener('click', ()=>{
+  if(!activeItem) return;
+  const sellerPhone = activeItem.seller?.phone || state.profile.phone || '';
+  const text = encodeURIComponent(`Hola! Me interesa "${activeItem.title}" ($${activeItem.price}). ¿Está disponible?`);
+  // if seller phone exists, use wa.me/<phone>?text=..., else open generic wa.me with text only (some clients accept /send?text=)
+  const link = sellerPhone ? `https://wa.me/${sellerPhone.replace(/\D/g,'')}?text=${text}` : `https://wa.me/?text=${text}`;
+  window.open(link, '_blank');
+});
+
+copyLink.addEventListener('click', async ()=>{
+  if(!activeItem) return;
+  const link = getItemLink(activeItem);
+  try{ await navigator.clipboard.writeText(link); showToast('Link copiado'); } catch(e){ showToast('No se pudo copiar'); }
+});
+
+shareBtn.addEventListener('click', ()=>{ if(activeItem) tryShare(activeItem); });
+
+favModalBtn.addEventListener('click', ()=>{
+  if(!activeItem) return;
+  toggleFav(activeItem.id);
+  favModalBtn.textContent = state.favs.includes(activeItem.id) ? '❤️ Favorito' : '🤍 Favorito';
+  renderHome(); renderProfile();
+});
+
+/* toggle theme */
+themeToggle.addEventListener('click', ()=>{
+  state.uiTheme = state.uiTheme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+});
+
+/* handle deep-link to open item (optional) */
+function handleHashOpen(){
+  const h = location.hash || '';
+  if(h.startsWith('#item=')){
+    const id = decodeURIComponent(h.split('=')[1] || '');
+    const it = state.items.find(x=>x.id === id);
+    if(it) { show('home'); openModal(it); }
+  }
+}
+
+/* initial setup */
+applyTheme();
+renderHome();
+renderProfile();
+handleHashOpen();
+
+/* save data on unload */
+window.addEventListener('beforeunload', ()=>{ store.set('items', state.items); store.set('favs', state.favs); store.set('profile', state.profile); });
+
+/* keyboard escape to close modal */
+window.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeModalFn(); });
+</script>
+</body>
+</html>
